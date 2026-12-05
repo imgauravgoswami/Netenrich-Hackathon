@@ -52,6 +52,27 @@ def test_same_key_twice_charges_once():
     assert ws.get_balance(bob)["balance"] == 300
 
 
+def test_same_key_different_amount_rejected():
+    alice, bob = make_users()
+    ws.transfer(alice, bob, 300, "t1")
+
+    with pytest.raises(InvalidRequest):
+        ws.transfer(alice, bob, 50, "t1")
+
+    assert ws.get_balance(alice)["balance"] == 700
+    assert ws.get_balance(bob)["balance"] == 300
+
+
+def test_transfer_key_reused_for_add_money_rejected():
+    alice, bob = make_users()
+    ws.transfer(alice, bob, 300, "t1")
+
+    with pytest.raises(InvalidRequest):
+        ws.add_money(bob, 300, "t1")
+
+    assert ws.get_balance(bob)["balance"] == 300
+
+
 def test_crash_after_debit_rolls_back():
     alice, bob = make_users()
 

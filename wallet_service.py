@@ -77,6 +77,9 @@ def add_money(user_id, amount, key):
         saved = _find_saved_result(conn, key)
         if saved is not None:
             conn.execute("ROLLBACK")
+            # .get(): the key may belong to a transfer, which has other fields.
+            if saved.get("user_id") != user_id or saved.get("amount") != amount:
+                raise InvalidRequest("idempotency key already used for a different request")
             return saved
 
         if amount <= 0:
@@ -111,6 +114,10 @@ def transfer(from_id, to_id, amount, key, crash_after_debit=False, receiver_type
         saved = _find_saved_result(conn, key)
         if saved is not None:
             conn.execute("ROLLBACK")
+            # .get(): the key may belong to an add_money, which has other fields.
+            if (saved.get("from_id") != from_id or saved.get("to_id") != to_id
+                    or saved.get("amount") != amount):
+                raise InvalidRequest("idempotency key already used for a different request")
             return saved
 
         if amount <= 0:
